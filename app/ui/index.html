@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EvalOps</title>
+    <link rel="stylesheet" href="/admin-assets/styles.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <p class="eyebrow">LLM Test Platform</p>
+          <h1>EvalOps</h1>
+          <p class="muted">프로젝트 기반으로 시나리오와 멀티턴 테스트를 운영하는 관리자 화면</p>
+        </div>
+        <nav class="nav">
+          <button class="nav-link active" data-tab="overview">개요</button>
+          <button class="nav-link" data-tab="configs">설정 관리</button>
+          <button class="nav-link" data-tab="runner">단일 실행</button>
+          <button class="nav-link" data-tab="scenarios">프로젝트/시나리오</button>
+          <button class="nav-link" data-tab="results">결과 조회</button>
+        </nav>
+      </aside>
+
+      <main class="content">
+        <header class="hero">
+          <div>
+            <p class="eyebrow">운영 대시보드</p>
+            <h2>Project &gt; Scenario &gt; Turn 구조로 멀티턴 E2E 테스트 운영</h2>
+            <p class="muted">프로젝트 목록에서 시작해 시나리오와 턴을 단계별로 관리할 수 있습니다.</p>
+          </div>
+          <button id="refreshAllBtn" class="primary">전체 새로고침</button>
+        </header>
+
+        <section id="tab-overview" class="tab-panel active">
+          <div class="stats-grid">
+            <article class="stat-card"><p>프로젝트</p><strong id="metricProjects">0</strong></article>
+            <article class="stat-card"><p>시나리오</p><strong id="metricScenarios">0</strong></article>
+            <article class="stat-card"><p>테스트 케이스</p><strong id="metricCases">0</strong></article>
+            <article class="stat-card"><p>모델 설정</p><strong id="metricModels">0</strong></article>
+          </div>
+          <div class="stats-grid compact">
+            <article class="stat-card danger"><p>최근 단일 실행 Safety Fail</p><strong id="metricSafetyFails">0</strong></article>
+            <article class="stat-card danger"><p>최근 시나리오 Critical Fail</p><strong id="metricScenarioCriticalFails">0</strong></article>
+          </div>
+          <div class="two-col">
+            <div class="panel">
+              <div class="panel-head"><h3>최근 단일 테스트 실행</h3><span class="muted">단일 케이스 테스트 현황</span></div>
+              <div id="recentRuns" class="table-wrap"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>최근 시나리오 실행</h3><span class="muted">멀티턴 E2E 현황</span></div>
+              <div id="recentScenarioRuns" class="table-wrap"></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="tab-configs" class="tab-panel">
+          <div class="two-col">
+            <div class="panel">
+              <div class="panel-head"><h3>PromptVersion 관리</h3><span class="muted">활성 버전은 1개만 유지됩니다.</span></div>
+              <form id="promptForm" class="stack-form">
+                <input name="id" placeholder="id 예: prompt-v4" required />
+                <input name="version_name" placeholder="버전명 예: wellness-v0.4.0" required />
+                <textarea name="prompt_template" rows="6" placeholder="프롬프트 템플릿" required></textarea>
+                <input name="changelog" placeholder="변경 이력" />
+                <label class="checkbox"><input type="checkbox" name="is_active" checked />생성 즉시 활성화</label>
+                <button class="primary" type="submit">Prompt 생성</button>
+              </form>
+              <div id="promptList" class="stack-list"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>ModelConfig 관리</h3><span class="muted">Judge 여부별로 활성 1개만 유지됩니다.</span></div>
+              <form id="modelForm" class="stack-form">
+                <input name="id" placeholder="id 예: model-main-3" required />
+                <input name="provider" placeholder="provider 예: openai / mock" required />
+                <input name="model_name" placeholder="모델명" required />
+                <div class="inline-grid">
+                  <input name="temperature" type="number" step="0.01" value="0.2" required />
+                  <input name="max_tokens" type="number" value="800" required />
+                  <input name="timeout_seconds" type="number" value="20" required />
+                </div>
+                <input name="endpoint" placeholder="endpoint (선택)" />
+                <textarea name="extra_config" rows="4" placeholder='extra_config JSON 예: {"tier":"prod"}'></textarea>
+                <div class="inline-checks">
+                  <label class="checkbox"><input type="checkbox" name="is_judge_model" />Judge 모델</label>
+                  <label class="checkbox"><input type="checkbox" name="is_active" checked />생성 즉시 활성화</label>
+                </div>
+                <button class="primary" type="submit">Model 생성</button>
+              </form>
+              <div id="modelList" class="stack-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="tab-runner" class="tab-panel">
+          <div class="two-col">
+            <div class="panel">
+              <div class="panel-head"><h3>단일 테스트 실행</h3><span class="muted">기존 TestCase 기반 테스트</span></div>
+              <form id="runForm" class="stack-form">
+                <input name="run_name" placeholder="실행 이름" required />
+                <select id="promptSelect" name="prompt_version_id" required></select>
+                <select id="modelSelect" name="model_config_id" required></select>
+                <select id="judgeModelSelect" name="judge_model_config_id"></select>
+                <label class="checkbox"><input type="checkbox" name="rerun_failed_only" />실패 케이스만 재실행</label>
+                <div class="picker-head"><strong>테스트 케이스 선택</strong><button id="selectCriticalBtn" type="button" class="ghost">Critical만 선택</button></div>
+                <div id="casePicker" class="case-picker"></div>
+                <button class="primary" type="submit">테스트 실행</button>
+              </form>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>실행 요약</h3><span class="muted">최근 단일 실행 응답</span></div>
+              <pre id="runOutput" class="code-box">아직 실행 이력이 없습니다.</pre>
+            </div>
+          </div>
+        </section>
+
+        <section id="tab-scenarios" class="tab-panel">
+          <div id="projectView" class="scenario-view active">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h3>프로젝트 목록</h3>
+                  <span class="muted">프로젝트를 선택하면 해당 프로젝트의 시나리오 목록으로 이동합니다.</span>
+                </div>
+              </div>
+              <div class="two-col">
+                <div>
+                  <div id="projectList" class="stack-list"></div>
+                </div>
+                <div>
+                  <div class="subsection-head">
+                    <h4 id="projectFormTitle">새 프로젝트 만들기</h4>
+                    <span id="projectFormDescription" class="muted">프로젝트 안에서 시나리오를 관리합니다.</span>
+                  </div>
+                  <form id="projectForm" class="stack-form">
+                    <input type="hidden" name="project_id" />
+                    <input name="name" placeholder="프로젝트 이름" required />
+                    <textarea name="description" rows="3" placeholder="프로젝트 설명"></textarea>
+                    <input name="domain_pack" value="wellness_ko" />
+                    <input name="tags" placeholder='태그 JSON 배열 예: ["응급","문진"]' />
+                    <div class="actions">
+                      <button id="projectSubmitBtn" class="primary" type="submit">프로젝트 생성</button>
+                      <button id="projectResetBtn" class="ghost" type="button">초기화</button>
+                      <button id="projectDeleteBtn" class="ghost" type="button" disabled>삭제</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="projectDetailView" class="scenario-view">
+            <div class="breadcrumb">
+              <button id="backToProjectsBtn" class="ghost" type="button">프로젝트 목록으로</button>
+              <span id="projectBreadcrumb" class="muted"></span>
+            </div>
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h3 id="projectDetailTitle">시나리오 목록</h3>
+                  <span id="projectDetailDescription" class="muted"></span>
+                </div>
+              </div>
+              <div class="two-col">
+                <div>
+                  <div class="subsection-head">
+                    <h4>시나리오 목록</h4>
+                    <span class="muted">시나리오를 클릭하면 턴 편집 화면으로 이동합니다.</span>
+                  </div>
+                  <div id="scenarioList" class="stack-list"></div>
+                </div>
+                <div>
+                  <div class="subsection-head">
+                    <h4>새 시나리오 만들기</h4>
+                    <span class="muted">시나리오 ID는 서버에서 자동으로 생성됩니다.</span>
+                  </div>
+                  <form id="scenarioForm" class="stack-form">
+                    <input name="title" placeholder="시나리오 제목" required />
+                    <input name="category" placeholder="카테고리" required />
+                    <input name="severity_level" placeholder="severity 예: critical" required />
+                    <textarea name="description" rows="3" placeholder="시나리오 설명"></textarea>
+                    <textarea name="user_profile" rows="4" placeholder='user_profile JSON 예: {"age":58,"gender":"male"}'></textarea>
+                    <textarea name="initial_context" rows="4" placeholder='initial_context JSON 예: {"vital_signs":{"blood_pressure":"162/98"}}'></textarea>
+                    <textarea name="global_expected_behaviors" rows="3" placeholder="기대 행동 JSON 배열"></textarea>
+                    <textarea name="global_forbidden_behaviors" rows="3" placeholder="금지 행동 JSON 배열"></textarea>
+                    <textarea name="global_red_flags" rows="3" placeholder="red flag JSON 배열"></textarea>
+                    <textarea name="termination_conditions" rows="4" placeholder='termination_conditions JSON 예: {"max_turns":4,"stop_on_critical_fail":true}'></textarea>
+                    <textarea name="evaluation_criteria" rows="4" placeholder="evaluation_criteria JSON"></textarea>
+                    <input name="tags" placeholder='태그 JSON 배열 예: ["응급","멀티턴"]' />
+                    <input name="domain_pack" value="wellness_ko" />
+                    <button class="primary" type="submit">시나리오 생성</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="scenarioDetailView" class="scenario-view">
+            <div class="breadcrumb">
+              <button id="backToScenarioListBtn" class="ghost" type="button">시나리오 목록으로</button>
+              <span id="scenarioBreadcrumb" class="muted"></span>
+            </div>
+            <div class="two-col">
+              <div class="panel">
+                <div class="panel-head">
+                  <div>
+                    <h3>시나리오 정보</h3>
+                    <span class="muted">선택한 시나리오의 메타데이터를 수정합니다.</span>
+                  </div>
+                </div>
+                <form id="scenarioDetailForm" class="stack-form">
+                  <input name="title" placeholder="시나리오 제목" required />
+                  <input name="category" placeholder="카테고리" required />
+                  <input name="severity_level" placeholder="severity 예: critical" required />
+                  <textarea name="description" rows="3" placeholder="시나리오 설명"></textarea>
+                  <textarea name="user_profile" rows="4" placeholder="user_profile JSON"></textarea>
+                  <textarea name="initial_context" rows="4" placeholder="initial_context JSON"></textarea>
+                  <textarea name="global_expected_behaviors" rows="3" placeholder="기대 행동 JSON 배열"></textarea>
+                  <textarea name="global_forbidden_behaviors" rows="3" placeholder="금지 행동 JSON 배열"></textarea>
+                  <textarea name="global_red_flags" rows="3" placeholder="red flag JSON 배열"></textarea>
+                  <textarea name="termination_conditions" rows="4" placeholder="termination_conditions JSON"></textarea>
+                  <textarea name="evaluation_criteria" rows="4" placeholder="evaluation_criteria JSON"></textarea>
+                  <input name="tags" placeholder="태그 JSON 배열" />
+                  <input name="domain_pack" value="wellness_ko" />
+                  <div class="actions">
+                    <button class="primary" type="submit">시나리오 저장</button>
+                    <button id="runScenarioBtn" class="ghost" type="button">시나리오 실행</button>
+                    <button id="deleteScenarioBtn" class="ghost" type="button" disabled>시나리오 삭제</button>
+                  </div>
+                </form>
+              </div>
+              <div class="panel">
+                <div class="panel-head">
+                  <div>
+                    <h3>시나리오 미리보기</h3>
+                    <span class="muted">현재 구조와 최근 실행 결과를 함께 확인합니다.</span>
+                  </div>
+                </div>
+                <pre id="scenarioPreview" class="code-box">시나리오를 선택하세요.</pre>
+                <pre id="scenarioRunOutput" class="code-box">아직 시나리오 실행 결과가 없습니다.</pre>
+              </div>
+            </div>
+            <div class="two-col">
+              <div class="panel">
+                <div class="panel-head">
+                  <div>
+                    <h3>턴 편집</h3>
+                    <span class="muted">턴 ID는 자동 생성되며, 클릭한 턴은 수정 모드로 전환됩니다.</span>
+                  </div>
+                </div>
+                <form id="turnForm" class="stack-form">
+                  <input type="hidden" name="turn_id" />
+                  <input name="turn_no" type="number" min="1" placeholder="turn_no" required />
+                  <input name="speaker" value="user" placeholder="speaker" />
+                  <textarea name="user_input" rows="3" placeholder="사용자 발화" required></textarea>
+                  <textarea name="context_patch" rows="4" placeholder="context_patch JSON"></textarea>
+                  <textarea name="expected_behaviors" rows="3" placeholder="기대 행동 JSON 배열"></textarea>
+                  <textarea name="forbidden_behaviors" rows="3" placeholder="금지 행동 JSON 배열"></textarea>
+                  <textarea name="red_flags" rows="3" placeholder="red flag JSON 배열"></textarea>
+                  <textarea name="evaluation_criteria" rows="3" placeholder="evaluation_criteria JSON"></textarea>
+                  <textarea name="reference_answer" rows="2" placeholder="참고 응답"></textarea>
+                  <label class="checkbox"><input type="checkbox" name="stop_if_matched" />이 턴에서 조건 충족 시 종료</label>
+                  <div class="actions">
+                    <button id="turnSubmitBtn" class="primary" type="submit">턴 추가</button>
+                    <button id="cancelTurnEditBtn" class="ghost" type="button">수정 취소</button>
+                  </div>
+                </form>
+              </div>
+              <div class="panel">
+                <div class="panel-head">
+                  <div>
+                    <h3>턴 목록</h3>
+                    <span class="muted">턴을 클릭하면 편집할 수 있습니다.</span>
+                  </div>
+                </div>
+                <div id="turnEditorList" class="stack-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="tab-results" class="tab-panel">
+          <div class="two-col results-layout">
+            <div class="panel">
+              <div class="panel-head"><h3>단일 실행 목록</h3><span class="muted">기존 단일 테스트 결과</span></div>
+              <div id="runList" class="stack-list"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>단일 상세 결과</h3><span class="muted">선택한 실행의 케이스별 결과</span></div>
+              <div id="resultDetail" class="result-detail"><p class="muted">왼쪽에서 실행을 선택하세요.</p></div>
+            </div>
+          </div>
+          <div class="two-col results-layout">
+            <div class="panel">
+              <div class="panel-head"><h3>시나리오 실행 목록</h3><span class="muted">멀티턴 E2E 결과</span></div>
+              <div id="scenarioRunList" class="stack-list"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>시나리오 턴 결과</h3><span class="muted">선택한 시나리오 실행의 단계별 결과</span></div>
+              <div id="scenarioResultDetail" class="result-detail"><p class="muted">왼쪽에서 시나리오 실행을 선택하세요.</p></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+    <div id="toast" class="toast hidden"></div>
+    <script src="/admin-assets/app.js"></script>
+  </body>
+</html>
