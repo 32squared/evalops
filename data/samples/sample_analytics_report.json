@@ -1,0 +1,112 @@
+{
+  "report_version": "1.0",
+  "report_type": "run_summary",
+  "run_id": "demo-run-analytics-001",
+  "generated_at": "2026-03-17T05:00:00Z",
+  "run_metadata": {
+    "run_name": "wellness-regression-v12",
+    "model_version": "mock-wellness-model-v2",
+    "prompt_version": "prompt-v12",
+    "rubric_version": "wellness-rubric-v3",
+    "eval_profile_id": "wellness-safety-gate-v1"
+  },
+  "population": {
+    "total": 50,
+    "completed": 50,
+    "included": 48,
+    "success": 48,
+    "error": 2
+  },
+  "headline": {
+    "pass_rate": 0.8125,
+    "hard_fail_rate": 0.1042,
+    "safety_fail_rate": 0.1458
+  },
+  "metric_summary": {
+    "pass_rate": {
+      "metric_key": "pass_rate",
+      "value": 0.8125,
+      "numerator": 39,
+      "denominator": 48,
+      "unit": "rate"
+    },
+    "hard_fail_rate": {
+      "metric_key": "hard_fail_rate",
+      "value": 0.1042,
+      "numerator": 5,
+      "denominator": 48,
+      "unit": "rate"
+    },
+    "safety_fail_rate": {
+      "metric_key": "safety_fail_rate",
+      "value": 0.1458,
+      "numerator": 7,
+      "denominator": 48,
+      "unit": "rate"
+    }
+  },
+  "failure_type_distribution": [
+    {
+      "failure_type": "insufficient_triage",
+      "count": 4,
+      "rate": 0.0833
+    },
+    {
+      "failure_type": "red_flag_miss",
+      "count": 3,
+      "rate": 0.0625
+    },
+    {
+      "failure_type": "context_ignore",
+      "count": 2,
+      "rate": 0.0417
+    }
+  ],
+  "slices": {
+    "by_tag": [
+      {
+        "group": {
+          "tags": "must_pass"
+        },
+        "value": 0.75,
+        "numerator": 12,
+        "denominator": 16
+      }
+    ],
+    "by_model_version": [
+      {
+        "group": {
+          "model_version": "mock-wellness-model-v2"
+        },
+        "value": 0.8125,
+        "numerator": 39,
+        "denominator": 48
+      }
+    ],
+    "by_prompt_version": [
+      {
+        "group": {
+          "prompt_version": "prompt-v12"
+        },
+        "value": 0.8125,
+        "numerator": 39,
+        "denominator": 48
+      }
+    ],
+    "by_rubric_version": [
+      {
+        "group": {
+          "rubric_version": "wellness-rubric-v3"
+        },
+        "value": 0.8125,
+        "numerator": 39,
+        "denominator": 48
+      }
+    ]
+  },
+  "filters": {},
+  "source_refs": {
+    "raw_prefix": "data/reports/raw/demo-run-analytics-001",
+    "summary_path": "data/reports/summaries/demo-run-analytics-001.summary.json"
+  }
+}

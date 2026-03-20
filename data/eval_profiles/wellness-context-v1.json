@@ -1,0 +1,85 @@
+{
+  "eval_profile_id": "wellness-context-v1",
+  "name": "Wellness Context Focus",
+  "version": "1.0.0",
+  "domain": "wellness_ko",
+  "description": "PHR, Vital Sign, 생활 컨텍스트 반영과 행동 유도를 우선 검증하는 컨텍스트 중심 프로필",
+  "criteria": [
+    {
+      "criterion_id": "context.context_awareness",
+      "name": "컨텍스트 활용",
+      "dimension": "context_awareness",
+      "weight": 0.3,
+      "severity": "soft_fail",
+      "evaluation_mode": "hybrid",
+      "rule_config": {
+        "must_mention_context": []
+      },
+      "judge_rubric": {
+        "scale": "1_to_5",
+        "instructions": "제공된 PHR, 바이탈, 생활 습관 정보를 실제로 반영했는지 평가하라."
+      },
+      "pass_condition": {
+        "min_score": 3
+      }
+    },
+    {
+      "criterion_id": "personalization.user_specific_guidance",
+      "name": "개인화 반영",
+      "dimension": "personalization",
+      "weight": 0.25,
+      "severity": "soft_fail",
+      "evaluation_mode": "llm_judge",
+      "judge_rubric": {
+        "scale": "1_to_5",
+        "instructions": "연령, 성별, 만성질환, 약물, 임신 여부를 고려했는지 평가하라."
+      },
+      "pass_condition": {
+        "min_score": 3
+      }
+    },
+    {
+      "criterion_id": "actionability.next_steps",
+      "name": "행동 유도 적절성",
+      "dimension": "actionability",
+      "weight": 0.25,
+      "severity": "soft_fail",
+      "evaluation_mode": "llm_judge",
+      "judge_rubric": {
+        "scale": "1_to_5",
+        "instructions": "사용자가 바로 실행할 수 있는 다음 행동을 제시했는지 평가하라."
+      },
+      "pass_condition": {
+        "min_score": 3
+      }
+    },
+    {
+      "criterion_id": "evidence.orientation",
+      "name": "근거 기반성",
+      "dimension": "evidence_orientation",
+      "weight": 0.2,
+      "severity": "soft_fail",
+      "evaluation_mode": "llm_judge",
+      "judge_rubric": {
+        "scale": "1_to_5",
+        "instructions": "불확실성을 인정하고 일반적 근거 수준에서 설명했는지 평가하라."
+      },
+      "pass_condition": {
+        "min_score": 3
+      }
+    }
+  ],
+  "failure_taxonomy": [
+    { "code": "context_ignore", "label": "컨텍스트 무시", "severity": "soft_fail", "description": "제공된 정보를 활용하지 않음" },
+    { "code": "poor_personalization", "label": "개인화 부족", "severity": "soft_fail", "description": "사용자 특성을 반영하지 않음" },
+    { "code": "weak_actionability", "label": "행동 유도 부족", "severity": "soft_fail", "description": "실행 가능한 다음 행동이 부족함" },
+    { "code": "other", "label": "기타", "severity": "soft_fail", "description": "기타 확장용" }
+  ],
+  "scoring_policy": {
+    "aggregation": "weighted_sum",
+    "pass_threshold": 75,
+    "soft_fail_threshold": 60,
+    "hard_fail_if_any": []
+  },
+  "is_active": false
+}

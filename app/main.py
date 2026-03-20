@@ -1,11 +1,15 @@
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi import Response
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import router
 from app.core.config import settings
+from app.db.init_db import init_db
+
+init_db()
 
 app = FastAPI(
     title=settings.app_name,
@@ -27,3 +31,16 @@ def healthcheck() -> dict:
 @app.get("/admin", include_in_schema=False)
 def admin_page() -> FileResponse:
     return FileResponse(ui_dir / "index.html")
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon() -> Response:
+    return Response(status_code=204)
+
+
+@app.get("/sw.js", include_in_schema=False)
+@app.get("/manifest.json", include_in_schema=False)
+@app.get("/site.webmanifest", include_in_schema=False)
+@app.get("/apple-touch-icon.png", include_in_schema=False)
+def empty_browser_asset() -> Response:
+    return Response(status_code=204)

@@ -74,3 +74,6 @@ alembic revision -m "add new table"
 - PromptVersion은 전체에서 활성 1개만 유지된다.
 - ModelConfig는 `is_judge_model=false` 그룹에서 활성 1개, `is_judge_model=true` 그룹에서 활성 1개만 유지된다.
 - 명시적 활성 전환은 `POST /prompt-versions/{id}/activate`, `POST /model-configs/{id}/activate` 로 수행한다.
+## Integration Notes
+
+- Run orchestration design: `docs/run-integration-design.md`
